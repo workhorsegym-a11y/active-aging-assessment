@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "./supabase";
 import ClientPicker from "./ClientPicker";
 type Zone = "red" | "yellow" | "green" | "gray";
 
@@ -319,64 +318,14 @@ export default function FSFAssessmentWireframe() {
             setIsLoadingAssessments(true);
             setAssessmentLoadError("");
 
-            let query = supabase
-                .from("assessments")
-                .select(`
-        id,
-        created_at,
-        client_name,
-        email,
-        ghl_contact_id,
-        assessment_date,
-        coach,
-        age,
-        sex,
-        goal,
-        complaint,
-        trx_squat,
-        hip_hinge,
-        trx_row,
-        overhead_reach,
-        ankle_left,
-        ankle_right,
-        aslr_left,
-        aslr_right,
-        floor_access,
-        plank_movement,
-        plank_time,
-        farmer_carry,
-        farmer_notes,
-        sit_to_stand,
-        sit_to_stand_status,
-        grip_left,
-        grip_right,
-        balance_left,
-        balance_right,
-        top_limiting_factors,
-        recommended_path,
-        coach_notes,
-        recommended_frequency,
-        recommended_price,
-        movement_total,
-        movement_max,
-        movement_pct,
-        best_grip,
-        best_balance,
-        fsf_functional_strength_score,
-        fsf_score_zone,
-        fsf_score_label,
-        fsf_score_interpretation,
-        summary_text,
-        recommendation_text,
-        functional_age
-      `)
-                .order("created_at", { ascending: false });
-
-            if (term.trim()) {
-                query = query.ilike("client_name", `%${term.trim()}%`);
-            }
-
-            const { data, error } = await query;
+            // Reads go through our own serverless function (api/assessments.js),
+            // which holds the Supabase service key server-side. The browser
+            // never talks to Supabase directly.
+            const qs = term.trim() ? `?q=${encodeURIComponent(term.trim())}` : "";
+            const res = await fetch(`/api/assessments${qs}`);
+            const body = await res.json().catch(() => null);
+            const error = res.ok ? null : (body?.error ?? `HTTP ${res.status}`);
+            const data = res.ok ? body?.assessments : null;
 
             if (error) {
                 console.error(error);
@@ -596,7 +545,12 @@ export default function FSFAssessmentWireframe() {
                 functional_age: results.functionalAge,
             };
 
-            const { error } = await supabase.from("assessments").insert(payload);
+            const res = await fetch("/api/assessments", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            const error = res.ok ? null : `HTTP ${res.status}`;
 
             if (error) {
                 console.error(error);
