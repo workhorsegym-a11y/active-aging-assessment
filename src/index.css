@@ -1,38 +1,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Printing: the page hides everything except #printReport with Tailwind
+   `print:hidden` classes (display:none), so hidden sections take no space.
+   The old visibility:hidden approach kept the full form's height, which
+   printed trailing blank pages, and Safari/iPad could print it all blank. */
 @media print {
-    body * {
-        visibility: hidden;
-    }
-
-    #printReport,
-    #printReport * {
-        visibility: visible;
-    }
-
-    #printReport {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-    }
-}
-@media print {
-  body * {
-    visibility: hidden;
+  @page {
+    margin: 0.5in;
   }
-
-  #printReport,
-  #printReport * {
-    visibility: visible;
-  }
-
-  #printReport {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
+  body {
     background: white;
   }
 }

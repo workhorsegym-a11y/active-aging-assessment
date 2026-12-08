@@ -827,9 +827,9 @@ export default function FSFAssessmentWireframe() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-100 p-6">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <header className="rounded-3xl bg-gradient-to-r from-red-700 to-slate-900 p-6 text-white shadow-lg">
+    <div className="min-h-screen bg-slate-100 p-6 print:min-h-0 print:bg-white print:p-0">
+      <div className="mx-auto max-w-7xl space-y-6 print:max-w-none">
+        <header className="rounded-3xl bg-gradient-to-r from-red-700 to-slate-900 p-6 text-white shadow-lg print:hidden">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-sm uppercase tracking-[0.2em] text-red-100">
@@ -849,7 +849,7 @@ export default function FSFAssessmentWireframe() {
             </div>
           </div>
         </header>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 print:hidden">
                   <button
                       type="button"
                       onClick={() => setView("form")}
@@ -873,8 +873,8 @@ export default function FSFAssessmentWireframe() {
                   </button>
               </div>
               {view === "form" ? (
-                  <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-          <main className="space-y-6">
+                  <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr] print:block">
+          <main className="space-y-6 print:hidden">
             <section className={card}>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className={sectionTitle}>1. Client Info</h2>
@@ -1544,8 +1544,8 @@ export default function FSFAssessmentWireframe() {
             </section>
           </main>
 
-          <aside className="space-y-6">
-            <section className={`${card} sticky top-6`}>
+          <aside className="space-y-6 print:space-y-0">
+            <section className={`${card} sticky top-6 print:hidden`}>
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2 className={sectionTitle}>Live Client Report Preview</h2>
