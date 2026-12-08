@@ -310,6 +310,75 @@ export default function FSFAssessmentWireframe() {
   const [complaintSource, setComplaintSource] = useState<string | null>(null);
   const sourceLabel = (s: string | null) =>
     s === "intake" ? "from intake form" : s === "conversation" ? "from conversation" : null;
+
+  // Share Result: build the report as a PDF on this device and hand it to the
+  // share sheet (Messages, Mail, AirDrop...). Where file sharing isn't
+  // supported, the PDF downloads instead. Nothing is uploaded anywhere.
+  const [shareState, setShareState] = useState<"idle" | "building" | "ready">("idle");
+  const [readyPdf, setReadyPdf] = useState<File | null>(null);
+  const SHARE_TEXT = "Here are my results from my assessment at Freedom Strength & Fitness.";
+
+  const downloadPdf = (file: File) => {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+
+  const sharePdfFile = async (file: File) => {
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: "FSF Functional Strength Assessment",
+          text: SHARE_TEXT,
+        });
+      } catch (err) {
+        // Safari only allows the share sheet straight from a tap. If building
+        // the PDF took too long, keep it and ask for one more tap.
+        if (err instanceof DOMException && err.name === "NotAllowedError") {
+          setReadyPdf(file);
+          setShareState("ready");
+          return;
+        }
+        if (!(err instanceof DOMException && err.name === "AbortError")) {
+          console.error("Share failed:", err);
+          downloadPdf(file);
+        }
+      }
+    } else {
+      downloadPdf(file);
+    }
+    setReadyPdf(null);
+    setShareState("idle");
+  };
+
+  const shareReportPdf = async () => {
+    if (readyPdf) {
+      await sharePdfFile(readyPdf);
+      return;
+    }
+    const el = document.getElementById("printReport");
+    if (!el) return;
+    setShareState("building");
+    try {
+      // Loaded on demand so the PDF libraries don't slow the first page load.
+      const { buildReportPdf, reportPdfFileName } = await import("./reportPdf");
+      const blob = await buildReportPdf(el);
+      const file = new File([blob], reportPdfFileName(form.clientName, form.date), {
+        type: "application/pdf",
+      });
+      await sharePdfFile(file);
+    } catch (err) {
+      console.error("PDF build failed:", err);
+      alert("Couldn't create the PDF. Use Print PDF instead.");
+      setShareState("idle");
+    }
+  };
   const setField = (key: keyof FormState, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -1696,27 +1765,15 @@ export default function FSFAssessmentWireframe() {
                 </button>
 
                 <button
-                  onClick={async () => {
-                    try {
-                      if (navigator.share) {
-                        await navigator.share({
-                          title: "FSF Functional Strength Assessment",
-                          text: "Here are my results from my assessment at Freedom Strength & Fitness.",
-                          url: window.location.href,
-                        });
-                      } else {
-                        await navigator.clipboard.writeText(window.location.href);
-                        alert(
-                          "Share is not supported on this device. The link has been copied instead.",
-                        );
-                      }
-                    } catch (err) {
-                      console.error("Share failed:", err);
-                    }
-                  }}
-                  className="rounded-2xl border bg-white px-4 py-2 text-sm font-semibold text-slate-800"
+                  onClick={shareReportPdf}
+                  disabled={shareState === "building"}
+                  className="rounded-2xl border bg-white px-4 py-2 text-sm font-semibold text-slate-800 disabled:opacity-60"
                 >
-                  Share Result
+                  {shareState === "building"
+                    ? "Preparing PDF…"
+                    : shareState === "ready"
+                      ? "Tap to Share PDF"
+                      : "Share Result"}
                 </button>
               </div>
             </section>
